@@ -1,24 +1,51 @@
-import {T,land as P,scene,group,box,ball,rod,cyl,ring,face,cable,label,rail,lifesaver,cream,white,ink,red,orange,teal,wood,gold,metal,dark,pi,tau,pick,rand,bake,ticks} from './kit.js'
+import {T,land as P,scene,group,box,block,ball,rod,cyl,ring,face,cable,label,rail,lifesaver,cream,white,ink,red,orange,teal,wood,gold,metal,dark,pi,tau,pick,rand,bake,ticks} from './kit.js'
 import {village,bush,tree} from './village.js'
+import {addResident} from './person.js'
+import {center,width,depth,paving,market} from './layout.js'
 const grey=0xaaa99d,concrete=0xd6ccba
-function pier(x,z,w,d){
- box(P,0x536c70,x,-.95,z,w,3.42,d)
- box(P,0x718789,x,.42,z,w+.02,.76,d+.02)
- let nx=Math.ceil(w/1.85),nz=Math.ceil(d/1.85)
+function pier(edges,x,z,w,d){
+ const west=x<0,main=x===0
+ // Only the central quay needs a back face where the two fingers attach.
+ if(main)box(P,0x536c70,x,-.615,z,w,3.09,d)
+ else block(P,0x536c70,x,-.615,z,w,3.09,d,'north')
+ const nx=Math.ceil(w/1.85),nz=Math.ceil(d/1.85)
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-  const u=x-w/2+(i+.5)*w/nx,v=z-d/2+(j+.5)*d/nz
-  box(P,pick([0xded8c7,0xd9d5cc,0xd3cfc1,0xded8ca]),u,.85,v,w/nx-.015,.2,d/nz-.015,.018)
-  for(let k=0;k<6;k++)ball(P,pick([0xc7c0ac,0xc7c7be,0xf4ecd8]),u+rand(-.65,.65),.95,v+rand(-.55,.55),rand(.016,.11),.004,rand(.01,.05),0)
+  const u=x-w/2+(i+.5)*w/nx,color=pick(paving)
+  // Continue the market's three 1.5 m courses to z=3.5. Reuse the last
+  // colour for the two end slabs to preserve the original random stream.
+  const a=west?-1+j*1.5:z-d/2+j*d/nz
+  const b=west&&j===nz-1?z+d/2:a+(west?1.5:d/nz)
+  const count=b-a>2?2:1,h=(b-a)/count
+  for(let n=0;n<count;n++)box(P,color,u,.85,a+(n+.5)*h,w/nx-.015,.2,h-.015,.018)
+  for(let k=0;k<6;k++)ball(P,pick([0xc7c0ac,0xc7c7be,0xf4ecd8]),u+rand(-.65,.65),.948,a+h/2+rand(-.55,.55),rand(.016,.11),.022,rand(.01,.05),0)
  }
  for(let k=0;k<4;k++){
-  const side=group(P,x,0,z,k*pi/2),len=k%2?d:w,off=(k%2?w:d)/2
-  const n=Math.round(len/1.22)
+  const len=k%2?d:w,off=(k%2?w:d)/2,n=Math.round(len/1.22)
+  // Partition the original courses in local wall coordinates. Keep random
+  // draws even for hidden sections so props and fish retain their seeds.
+  let spans=[[P,-len/2,len/2]]
+  if(k===0&&main)spans=[[P,-5.52,6.04]]
+  if(k===1&&!west)spans=[[edges.mountain,-len/2,len/2]]
+  if(k===2)spans=main?[[edges.railway,-len/2,len/2]]:[]
+  if(k===3&&main)spans=[[edges.market,-len/2,len/2]]
+  if(k===3&&west)spans=[[edges.market,-len/2,market.coast-z],[P,market.coast-z,len/2]]
+  const walls=spans.map(([parent,a,b])=>[group(parent,x,0,z,k*pi/2),a,b])
   for(let j=0;j<6;j++)for(let i=0;i<n;i++){
    const u=(i+.5)*len/n-len/2
-   box(side,pick(j<2?[0x99a19e,0xbcb9a7,0xb3afa2,0xadaea5]:[0x486666,0x57746d,0x45656c]),u,.52-.56*j,off,len/n-.023,.54,.13,.025)
-   if(j===1)for(let a=0;a<4;a++)ball(side,0x648677,u+rand(-.48,.48),-.08,off+.073,.12,rand(.05,.23),.02,0)
+   const color=pick(j<2?[0x99a19e,0xbcb9a7,0xb3afa2,0xadaea5]:[0x486666,0x57746d,0x45656c])
+   for(const [side,a,b] of walls){
+    const l=Math.max(u-len/n/2,a),r=Math.min(u+len/n/2,b)
+    if(r-l>.05)box(side,color,(l+r)/2,.52-.56*j,off,r-l-.023,.54,.13,.025)
+   }
+   if(j===1)for(let m=0;m<4;m++){
+    const v=u+rand(-.48,.48),size=rand(.05,.23)
+    for(const [side,a,b] of walls)if(v>a&&v<b)ball(side,0x648677,v,-.08,off+.073,.12,size,.02,0)
+   }
   }
-  box(side,concrete,0,.85,off,len+.14,.19,.21)
+  for(const [side,a,b] of walls){
+   const trim=k%2?.105:0
+   box(side,concrete,(a+b)/2,.87,off,b-a-2*trim,.20,.21)
+  }
  }
 }
 function moor(x,z){
@@ -41,7 +68,7 @@ function tire(x,z,a=0){
  ring(g,0x475056,0,0,.1,.263,.014)
  for(let dx of [-.18,.18])rod(g,wood,[dx,.13,0],[dx*.55,.55,-.16],.029)
 }
-function tower(){
+function tower(playback){
  const g=group(P,7.51,.96,.86)
  cyl(g,grey,0,.08,0,1.16,.17,1.1,12)
  cyl(g,white,0,.39,0,.91,.55,.82,24)
@@ -62,7 +89,11 @@ function tower(){
  for(let j=0;j<3;j++)box(g,ink,0,1.95+j*.98,.73-j*.08,.21,.31,.068)
  const beam=new T.Mesh(new T.ConeGeometry(1.4,10,28,1,true).translate(0,-5,0).rotateX(-pi/2),new T.MeshBasicMaterial({color:0xffe28b,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}))
  beam.position.set(7.51,6.54,.86);scene.add(beam)
- ticks.push(t=>{beam.rotation.y=2.8-t*.66;beam.material.opacity=.155*Math.pow(Math.max(0,Math.cos((t-16)*.19)),8)})
+ ticks.push(t=>{
+  beam.rotation.y=2.8-t*.66
+  const pulse=Math.pow(Math.max(0,Math.cos((t-16)*.19)),8)
+  beam.material.opacity=.155*(playback.beam==='auto'?pulse:Number(playback.beam==='on'))
+ })
 }
 function crate(x,y,z,c,fish=false){
  const g=group(P,x,y,z,rand(-.14,.14))
@@ -100,19 +131,20 @@ function flowers(x,z){
  bush(x,1.49,z,.35)
  for(let i=0;i<7;i++)ball(P,pick([0xffc833,white,0xff9566]),x+rand(-.21,.21),rand(1.62,1.81),z+rand(-.21,.21),.069,.064,.069,0)
 }
-export function buildPort(){
- box(P,0x113348,0,-2.61,0,18.48,.59,18.48,.153)
- box(P,0xe8ac53,0,-2.41,0,18.47,.072,18.47,.03)
- box(P,0x275566,0,-2.27,0,18.32,.23,18.32,.061)
- box(P,0x986537,0,-2.59,9.26,4.72,.81,.13,.065)
- box(P,0xffd27e,0,-2.555,9.34,4.68,.754,.072,.035)
- box(P,ink,0,-2.55,9.384,4.534,.65,.033)
- label(P,0,-2.45,9.406,2.5,.407,'青  凪  港','#213f52','#ffdd94')
- label(P,0,-2.749,9.41,2.49,.157,'A O N A G I   •   H A R B O R','#213f52','#ffe7ad')
- for(let a of [-1,1]){ball(P,gold,2.07*a,-2.557,9.41,.062);for(let j of [0,1])box(P,gold,1.61*a,-2.48-j*.14,9.417,.47-j*.17,.027,.024)}
- pier(0,-5,18,8)
- pier(-7.26,2.62,3.48,7.24)
- pier(7.52,.83,2.96,3.66)
+export function buildPort(playback,verge,plinth,edges){
+ const base=group(P,center)
+ box(plinth,0x113348,center,-2.61,0,width+.48,.59,depth+.48,.153)
+ box(plinth,0xe8ac53,center,-2.41,0,width+.47,.072,depth+.47,.03)
+ box(plinth,0x275566,center,-2.27,0,width+.32,.23,depth+.32,.061)
+ box(base,0x986537,0,-2.59,9.26,4.72,.81,.13,.065)
+ box(base,0xffd27e,0,-2.555,9.34,4.68,.754,.072,.035)
+ box(base,ink,0,-2.55,9.384,4.534,.65,.033)
+ label(base,0,-2.45,9.406,2.5,.407,'青  凪  港','#213f52','#ffdd94')
+ label(base,0,-2.749,9.41,2.49,.157,'A O N A G I   •   H A R B O R','#213f52','#ffe7ad')
+ for(let a of [-1,1]){ball(base,gold,2.07*a,-2.557,9.41,.062);for(let j of [0,1])box(base,gold,1.61*a,-2.48-j*.14,9.417,.47-j*.17,.027,.024)}
+ pier(edges,0,-5,18,8)
+ pier(edges,-7.26,2.62,3.48,7.24)
+ pier(edges,7.52,.83,2.96,3.66)
  for(let j=0;j<5;j++)box(P,concrete,-5.29+j*.26,.54-j*.136,4.37,.36,.76,1.78)
  for(let j=0;j<3;j++)box(P,grey,-7.23,.43-j*.105,6.54+j*.32,2.26,.97-j*.21,.38)
  for(let x of [-4.83,-1.59,1.38,4.78])moor(x,-.65)
@@ -131,7 +163,7 @@ export function buildPort(){
  for(let a of [-1,1])box(P,cream,-7.455+.864*a,3.208,1.417,.225,.101,.21)
  rail(P,6.22,.96,2.44,2.59,.64,ink)
  lifesaver(P,6.79,1.32,2.54)
- tower()
+ tower(playback)
  for(let i=0;i<20;i++){
   let x=rand(5.8,8.38),z=rand(3.24,4.44)
   const g=group(P,x,rand(-.1,.44),z,rand(0,tau));g.rotation.z=rand(-1,1)
@@ -156,5 +188,6 @@ export function buildPort(){
    const t=i*.153+.06,p=pt(t+.057)
    face(P,[gold,red,teal,white,orange,0x3286b6][i],[pt(t),pt(t+.116),[p[0]+.28,p[1]-.421,p[2]]])
  }
- village()
+ village(verge)
+ return addResident()
 }

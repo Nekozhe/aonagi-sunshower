@@ -30,6 +30,8 @@ try{
  },[start,origin],{timeout:12000})
  await page.setViewportSize({width:1680,height:1180})
  await page.evaluate(()=>{let [,p,t]=window.stats();window.view(p,t,8.8)})
+ await page.keyboard.press('h')
+ await page.waitForSelector('#aonagi-console',{state:'hidden'})
  await page.screenshot({path:'青凪港.jpg',quality:96})
  assert.deepEqual(issues,[])
  console.log('Offline, rotation, zoom, pan, reset, resize passed. No console errors.')

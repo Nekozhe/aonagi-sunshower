@@ -1,6 +1,6 @@
 import {T,scene,group,box,ball,rod,cyl,ring,face,cable,label,lifesaver,cream,white,ink,red,orange,teal,wood,gold,metal,dark,pi,tau,pick,rand,bake,ticks,V,mesh} from './kit.js'
-function fishingBoat(x,z,ry,s,trim,name,mooring){
- const g=group(scene,x,0,z,ry)
+function fishingBoat(layer,x,z,ry,s,trim,name,mooring){
+ const g=group(layer,x,0,z,ry)
  g.scale.setScalar(s)
  const rows=[[-2.58,.763,.675],[-1.85,.986,.676],[-.36,1.014,.704],[.94,.914,.764],[1.67,.766,.879],[2.3,.481,1.042],[2.96,.018,1.23]]
  for(let sign of [-1,1]){
@@ -76,7 +76,7 @@ function fishingBoat(x,z,ry,s,trim,name,mooring){
  ring(g,wood,2.347,1.165,0,.163,.053,true)
  bake(g)
  const start=V(-2.47,.738,.4),end=V(...mooring)
- const rope=mesh(scene,new T.CylinderGeometry(.021,.021,1,7),new T.MeshLambertMaterial({color:wood}))
+ const rope=mesh(layer,new T.CylinderGeometry(.021,.021,1,7),new T.MeshLambertMaterial({color:wood}))
  ticks.push(t=>{
   g.position.y=.04*Math.sin(t*1.68+x)
   g.rotation.set(.031*Math.sin(1.55*t),ry+.012*Math.cos(t*.89),.023*Math.sin(t*1.4+z),'YXZ')
@@ -86,14 +86,16 @@ function fishingBoat(x,z,ry,s,trim,name,mooring){
  })
 }
 export function fleet(){
- fishingBoat(-1.431,2.947,-.489,1.047,0x1785a6,'青 凪 丸',[-5.89,1.16,2.91])
- fishingBoat(2.471,.429,.073,.774,0xdd4334,'日 和 丸',[1.38,1.17,-.65])
+ const layer=group(scene)
+ fishingBoat(layer,-1.431,2.947,-.489,1.047,0x1785a6,'青 凪 丸',[-5.89,1.16,2.91])
+ fishingBoat(layer,2.471,.429,.073,.774,0xdd4334,'日 和 丸',[1.38,1.17,-.65])
  for(let [x,z] of [[3,6.71],[4.67,5.537],[-3.987,7.217]]){
-  let g=group(scene,x,0,z)
+  let g=group(layer,x,0,z)
   ball(g,red,0,.055,0,.17,.19,.17)
   cyl(g,white,0,.093,0,.172,.075)
   ring(g,ink,0,.272,0,.049,.016)
   bake(g)
   ticks.push(t=>g.position.y=.04*Math.cos(1.5*t+x))
  }
+ return layer
 }

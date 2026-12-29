@@ -6,20 +6,20 @@ export function bush(x,y,z,r){
   ball(P,pick([0x4a9669,0x7fba58,0xa9c94c,0x478355,0x659d43]),x+Math.cos(a)*r*.53,y+rand(-.1,.27)*r,z+Math.sin(a)*r*.53,s,s*.86,s,0).rotation.y=a
  }
 }
-export function tree(x,y,z,r){
+export function tree(x,y,z,r,parent=P){
  const h=rand(1.77,2.66)*r
- cyl(P,wood,x,y+h/2,z,r*.17,h,.082)
+ cyl(parent,wood,x,y+h/2,z,r*.17,h,.082)
  for(let i=0;i<10;i++){
   let a=i*2.4,k=Math.sqrt(i/10),u=x+Math.cos(a)*r*k,v=z+Math.sin(a)*r*k,t=y+h+r*(1-k)*1.53
-  if(i%3===0)rod(P,wood,[x,y+h*.41,z],[u,t,v],.069)
-  ball(P,pick([0x5c9646,0x68a14a,0x407d53,0x2b745b]),u,t-.24*r,v,.81*r,.73*r,.78*r,1)
+  if(i%3===0)rod(parent,wood,[x,y+h*.41,z],[u,t,v],.069)
+  ball(parent,pick([0x5c9646,0x68a14a,0x407d53,0x2b745b]),u,t-.24*r,v,.81*r,.73*r,.78*r,1)
   for(let j=0;j<4;j++){
    let b=j*1.57,s=rand(.33,.62)*r
-   ball(P,pick(i<6?[0xb2ce50,0x8abd44,0x90be4e,0x669e48]:[0x72af54,0x498c44,0x599549]),u+Math.cos(b)*r*.44,t+r*rand(.02,.49),v+Math.sin(b)*r*.44,s,s*.83,s,0).rotation.y=b
+   ball(parent,pick(i<6?[0xb2ce50,0x8abd44,0x90be4e,0x669e48]:[0x72af54,0x498c44,0x599549]),u+Math.cos(b)*r*.44,t+r*rand(.02,.49),v+Math.sin(b)*r*.44,s,s*.83,s,0).rotation.y=b
   }
  }
 }
-function roof(g,y,w,d,r,c){
+export function roof(g,y,w,d,r,c){
  const len=Math.hypot(r,d/2),angle=Math.atan2(r,d*.5)
  for(let sign of [-1,1]){
   const q=group(g,0,y+r/2,sign*d/4)
@@ -141,7 +141,7 @@ function vending(x,z){
  label(g,-.139,.778,.4,.742,.281,'ラムネ','#bf2819','#ffebcb')
  box(g,ink,.386,.74,.403,.21,.29,.068);box(g,ink,0,.281,.404,.92,.213,.044)
 }
-export function village(){
+export function village(verge){
  box(P,0x80867e,1.7,1.58,-6.93,14.55,1.38,4.01)
  for(let i=0;i<12;i++)for(let j=0;j<3;j++)box(P,0x989b8d,.054+i*.744,1.143+j*.433,-4.893,.72,.408,.176)
  for(let j=0;j<7;j++)box(P,0xc9bda7,2.151,1+j*.197,-3.072-j*.291,1.27,.22,.306)
@@ -150,14 +150,16 @@ export function village(){
  cottage(.52,2.27,-6.63,2.22,2.46,1.91,-.13,slate,0xf2ce88)
  cottage(7.41,2.27,-7,2.29,2.289,1.86,.1,0x32637a,white)
  cottage(-7.57,.958,-5.58,2.112,2.36,2.93,-.16,0xa44737,cream)
- for(let x=-8.15;x<8.5;x+=1.164)tree(x,x<-5.5?.96:2.27,-8.107,rand(.68,1.34))
- for(let [x,y,z,s] of [[-7.94,1,-2.79,.811],[6.14,2.26,-5.49,.848],[1.86,2.26,-6.03,.726],[8.15,1,-3.35,.681],[-5.13,2.28,-7.44,1.16]])tree(x,y,z,s)
+ for(let x=-8.15;x<8.5;x+=1.164)tree(x,x<-5.5?.96:2.27,-8.107,rand(.68,1.34)*(x < -5.5?.74:.47))
+ // Keep the shared random sequence, but bake the west tree with its district.
+ tree(-9.45,.95,-5.285,.515,verge)
+ for(let [x,y,z,s] of [[6.14,2.26,-5.49,.848],[1.86,2.26,-6.03,.726],[8.15,1,-3.35,.681],[-5.13,2.28,-7.44,.58]])tree(x,y,z,s)
  for(let x=3;x<8.67;x+=.51)bush(x,2.44,-5.05,rand(.26,.53))
  for(let j=0;j<8;j++)bush(8.41,1.14,-4.37+j*.61,.44)
  rail(P,3.05,2.25,-4.913,4.97,.593,ink,9)
  // A green verge and stone retaining wall along the back
  for(let j=0;j<4;j++)for(let i=0;i<22;i++)
-  box(P,pick([0x8c9483,0x8b948c,0x9da293]),-5.211+i*.647,1.113+j*.319,-8.911,.631,.301,.174,.02)
+  box(P,pick([0x8c9483,0x8b948c,0x9da293]),-5.211+i*.647,1.113+j*.319,-8.888,.631,.301,.174,.02)
  for(let i=0;i<45;i++){
   let x=-8.67+i*.389,y=x<-5.56?.96:2.261
   bush(x,y+.191,-8.601,rand(.279,.438))

@@ -23,6 +23,27 @@ export function box(p,c,x,y,z,w,h,d,r=0){
  if(r)return mesh(p,cached([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,1,r)),c,x,y,z)
  const o=mesh(p,cube,c,x,y,z);o.scale.set(w,h,d);return o
 }
+// A closed neighbour already supplies the interface. Drop the matching faces
+// before baking (BoxGeometry material groups are ordered +X,-X,+Y,-Y,+Z,-Z).
+export function block(p,c,x,y,z,w,h,d,omit){
+ const geometry=cached('block:'+omit,()=>{
+  const g=cube.clone(),indices=[]
+  for(const [i,side] of ['east','west','top','bottom','south','north'].entries()){
+   if(omit.includes(side))continue
+   const {start,count}=g.groups[i]
+   indices.push(...g.index.array.slice(start,start+count))
+  }
+  g.clearGroups()
+  g.setIndex(indices)
+  return g
+ })
+ const o=mesh(p,geometry,c,x,y,z)
+ o.scale.set(w,h,d)
+ return o
+}
+export function ground(p,c,x0,x1,z0,z1,y){
+ return face(p,c,[[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]])
+}
 export function ball(p,c,x,y,z,w,h=w,d=w,detail=-1){
  const o=mesh(p,detail<0?sphere:rocks[detail],c,x,y,z);o.scale.set(w,h,d);return o
 }

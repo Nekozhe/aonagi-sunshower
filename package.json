@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "dependencies": {
     "esbuild": "^0.25.12",
     "playwright-core": "^1.55.0",
